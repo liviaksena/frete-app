@@ -1,0 +1,151 @@
+# Project Spec: Fretes (registro de fretes por quinzena)
+
+**Source:** Conversa de brainstorm com o usuário (2026-12-21); sem doc de brainstorm salvo.
+**Date:** 2026-12-21
+**Deadline:** Nenhum.
+
+## Overview
+**Type:** Ferramenta interna / projeto pessoal da família
+
+> App simples para o motorista do caminhão da família registrar cada frete no celular (mesmo sem internet) e para os pais verem a lista e o total de cada quinzena, no celular ou no computador. Substitui o caderno e a soma manual feitos pela mãe.
+
+---
+
+## 1. Product Requirements
+
+### Who it's for and the job to be done
+- **Target user:** (1) Motorista, com pouca familiaridade com celular e com papéis; (2) mãe e pai, que conferem e pagam/recebem.
+- **Job to be done:** Quando o motorista faz um frete, ele quer registrá-lo rápido, para que no fim da quinzena os pais já tenham tudo somado sem olhar notinha por notinha.
+
+### Problems it solves
+- A mãe olha cada notinha de papel, copia dia, número CRS e valor num caderno e soma na mão.
+- Notinhas físicas se perdem ou se amassam.
+
+### Key user flows
+1. **Motorista registra frete:** abre o app → toca em "Novo frete" → confirma o dia (já vem preenchido com hoje) → digita o número CRS → digita o valor → toca em "Salvar" → vê confirmação grande ("Salvo!"). Sem internet, o frete fica guardado no celular e aparece marcado como "aguardando envio".
+2. **Sincronização:** quando a internet volta, os fretes pendentes são enviados sozinhos, sem o motorista fazer nada.
+3. **Pais consultam:** abrem o app/site → veem a quinzena atual e podem trocar para quinzenas anteriores → veem a lista (dia, CRS, valor) e o **total** da quinzena.
+4. **Correção:** o motorista pode corrigir ou apagar um frete que ele mesmo registrou (ver pontos em aberto); os pais também podem editar/apagar.
+
+### UI/UX
+- **Tela do motorista:** uma tela inicial com um botão enorme "Novo frete" e, abaixo, os últimos fretes registrados (para ele ver que deu certo). Letra grande, alto contraste, poucos botões, nada de menus.
+- **Formulário:** 3 campos, um por vez ou todos visíveis, teclado numérico para CRS e valor. Dia preenchido com hoje.
+- **Estado de conexão:** indicação simples e sem jargão ("Enviado ✓" / "Guardado no celular, será enviado quando tiver internet").
+- **Tela dos pais:** lista da quinzena com total em destaque no topo; botões "anterior/próxima quinzena"; layout que funciona em celular e em computador. Opção de imprimir é bem-vinda mas não obrigatória.
+- **Idioma:** português do Brasil; valores em R$ (ex.: R$ 1.250,00); datas dd/mm/aaaa.
+- **Acessibilidade:** alvos de toque grandes (mín. 48 px), fonte base ≥ 18 px.
+
+### Scope and milestones
+
+**MVP (Milestone 1):**
+- App web instalável no celular (PWA) com tela do motorista: registrar frete (dia, CRS, valor).
+- Funciona offline: registros ficam no celular e sincronizam sozinhos quando a internet volta.
+- Tela dos pais: lista por quinzena (1–15 e 16–fim do mês) com total, navegação entre quinzenas, no celular e no computador.
+- Acesso protegido: só o motorista e os pais conseguem entrar (login simples).
+- Corrigir/apagar um registro.
+
+**Deferred (not in the MVP, may come later):**
+- Foto da notinha, cliente, origem/destino.
+- Exportar para PDF/planilha, impressão formatada.
+- Marcar quinzena como "paga/fechada".
+
+**Out of scope:**
+- Emissão de nota fiscal, contabilidade, controle de combustível/manutenção.
+- Vários caminhões ou vários motoristas.
+
+**V2 (Milestone 2):**
+- Itens "Deferred" acima, conforme a família sentir falta.
+
+**Future versions:**
+- Relatório mensal e histórico anual.
+
+---
+
+## 2. Engineering Requirements
+
+### Tech Stack
+| Layer | Choice | Why |
+|-------|--------|-----|
+| Frontend | PWA em HTML/JS (React + Vite **ou** JS simples; recomendo React + Vite + TypeScript) | Um código só para celular e computador, instalável na tela inicial, sem loja de apps |
+| Offline | Service Worker + IndexedDB (fila local de fretes pendentes) | Registrar sem internet e enviar depois |
+| Backend + banco | Supabase (Postgres + Auth + API) **(research needed)** | Plano gratuito, sem servidor próprio, login pronto; alternativa: Firebase |
+| Hospedagem do front | GitHub Pages ou Netlify/Vercel (gratuito) **(research needed)** | HTTPS é obrigatório para PWA/service worker |
+| Testes | Vitest (lógica de quinzena/soma/fila) + Playwright (fluxo ponta a ponta, incluindo offline) | Provar o fluxo real |
+
+### Architecture
+> O motorista e os pais usam o mesmo app web. O celular do motorista guarda cada frete primeiro localmente (IndexedDB) e uma rotina envia os pendentes ao banco na nuvem quando houver conexão. Os pais leem do banco; o total da quinzena é calculado a partir dos registros, nunca digitado.
+
+**Building blocks:**
+- **Frontend:** duas visões no mesmo app, escolhidas pelo perfil de quem entrou (motorista vê "Novo frete"; pais veem quinzenas e totais).
+- **Backend:** Supabase com regras de acesso por usuário (row-level security).
+- **Database:** tabela de fretes.
+- **Auth:** 3 contas (motorista, mãe, pai). Para o motorista, entrada o mais fácil possível (ficar logado "para sempre" no aparelho; PIN curto ou link mágico no primeiro acesso) **(research needed)**.
+- **File storage:** não necessário no MVP.
+
+```
+Motorista → App (IndexedDB, fila offline) ──(quando online)──> Supabase (Postgres) <── App ← Pais (celular/PC)
+```
+
+### Data Model
+- **frete:** `id` (UUID gerado no celular, evita duplicar no reenvio), `data` (dia do frete), `crs` (texto, pois pode ter zeros à esquerda), `valor_centavos` (inteiro, evita erro de arredondamento), `criado_por`, `criado_em`, `atualizado_em`, `apagado_em` (apagar de forma reversível).
+- **Quinzena:** não é tabela; calculada pela data: dias 1–15 = 1ª; dia 16 até o último dia do mês = 2ª.
+
+### External Services and Setup
+- Conta no Supabase (gratuita) e um projeto criado — **quem faz:** o usuário (ou eu guiando).
+- Repositório no GitHub (usuário `liviaksena` já está logado no `gh`) — **eu crio**, com commits e push ao longo do trabalho.
+- Hospedagem gratuita com HTTPS — configurar no fim do MVP.
+
+### Research Needed
+- Supabase vs. Firebase para sincronização simples com offline.
+- Forma de login mais simples para o motorista (PIN, link mágico, ou conta compartilhada do aparelho).
+- Comportamento de PWA offline no navegador/celular real do motorista (Android? iPhone? qual versão?).
+
+---
+
+## 3. Verification: Success and Proof
+
+### Successful Outcome
+No dia 16, a mãe abre o app (celular ou computador), vê a quinzena de 1 a 15 com todos os fretes registrados pelo motorista e o total já somado, e confere que bate com as notinhas, sem usar o caderno.
+
+### Verification Criteria and Methods
+| Criterion | How to verify | Passing result |
+|-----------|---------------|----------------|
+| Registrar frete com 3 campos | Teste Playwright: preencher dia, CRS, valor e salvar | Frete aparece na lista do motorista e no banco com os valores exatos |
+| Total correto da quinzena | Teste unitário + e2e com fretes em 1, 15, 16 e 31 | Dia 15 entra na 1ª quinzena, dia 16 na 2ª; soma igual à soma manual, em centavos exatos |
+| Mês com 28/29/30/31 dias | Teste unitário em fev (bissexto e não), abr e dez | 2ª quinzena termina no último dia correto |
+| Offline | Playwright com rede desligada: registrar 3 fretes, religar a rede | Os 3 ficam visíveis como "guardado no celular"; ao voltar a rede aparecem no banco e a marcação muda para "enviado" |
+| Sem duplicar | Religar a rede, derrubar no meio do envio e reenviar | Cada frete aparece exatamente uma vez no banco |
+| Pais veem do celular e do PC | Abrir como mãe em viewport de celular e de desktop | Lista e total legíveis e idênticos nos dois |
+| Navegar quinzenas | Tocar "anterior" e "próxima" | Lista e total mudam para a quinzena correta |
+| Corrigir/apagar | Editar valor e apagar um frete | Total recalculado; frete apagado some da lista |
+| Acesso protegido | Abrir o app sem login e com conta de outra pessoa | Sem login não vê dados; só as 3 contas autorizadas acessam |
+| Valor inválido | Salvar com CRS ou valor vazio, valor 0 ou negativo | Mensagem clara em português e nada é salvo |
+| Facilidade para o motorista | Teste com o motorista real: registrar um frete sem ajuda | Conclui em menos de 1 minuto, sem ajuda (**verificação humana**) |
+
+### End-to-End Proof
+- **Environment:** Local, depois o site publicado.
+- **How it's driven:** Playwright em navegador com emulação de celular (para o motorista) e desktop (para os pais), alternando a rede entre online/offline.
+- **Starting state and inputs:** Banco de teste vazio; 3 contas; fretes de exemplo, como (dia 1, CRS 1001, R$ 350,00), (dia 15, CRS 1002, R$ 420,50), (dia 16, CRS 1003, R$ 200,00).
+- **Steps:** Motorista entra → fica offline → registra 3 fretes → volta online → mãe entra no computador → abre a quinzena de 1 a 15 → confere lista e total → muda para a quinzena de 16 a 31.
+- **Expected final result:** 1ª quinzena mostra 2 fretes e total R$ 770,50; 2ª mostra 1 frete e total R$ 200,00.
+- **Evidence to capture:** Saída dos testes, capturas de tela das duas telas, linhas gravadas no banco (uma por frete, sem duplicatas).
+
+### Verification Constraints
+- Teste no aparelho real do motorista e a opinião dele sobre a facilidade exigem o usuário/motorista; sem isso, esse critério fica **não verificado**.
+- O offline em iPhone/Android reais só pode ser confirmado com o aparelho; o Playwright apenas simula.
+
+---
+
+## Assumptions and Open Questions
+- **Assumption:** O motorista usa um celular com navegador moderno (Android/Chrome ou iPhone/Safari). Se for aparelho muito antigo, pode ser preciso ajustar.
+- **Assumption:** Há só um motorista e um caminhão. Se mudar, o modelo de dados precisa de uma coluna de motorista/veículo.
+- **Assumption:** O dia do frete vem preenchido com hoje, mas pode ser alterado.
+- **Open question:** O motorista pode corrigir ou apagar o que registrou, ou só os pais? (Recomendo: o motorista corrige só o do próprio dia; os pais corrigem tudo.) — decide o usuário.
+- **Open question:** Qual login o motorista aceita (PIN, link no WhatsApp, ficar sempre logado)? — decidir com ele.
+- **Open question:** O número CRS é sempre numérico? Pode repetir? Deve avisar se repetir? — perguntar à mãe.
+- **Open question:** Qual celular o motorista tem (Android ou iPhone)? — usuário.
+- **Open question:** Os dados ficam no Supabase (nuvem gratuita). Tudo bem para a família? — usuário.
+
+## What Agents Should Ask You
+- **Check with me first:** criar contas/projetos em serviços externos (Supabase, hospedagem), qualquer coisa que envie dados para fora, tornar o repositório público, e mudar o formato dos dados depois que houver fretes reais registrados.
+- **Git:** criar o repositório no GitHub, e fazer commits pequenos e push a cada etapa concluída, como o usuário pediu.
