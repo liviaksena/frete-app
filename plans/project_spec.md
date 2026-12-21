@@ -140,10 +140,11 @@ No dia 16, a mãe abre o app (celular ou computador), vê a quinzena de 1 a 15 c
 - **Assumption:** O motorista usa um celular com navegador moderno (Android/Chrome ou iPhone/Safari). Se for aparelho muito antigo, pode ser preciso ajustar.
 - **Assumption:** Há só um motorista e um caminhão. Se mudar, o modelo de dados precisa de uma coluna de motorista/veículo.
 - **Assumption:** O dia do frete vem preenchido com hoje, mas pode ser alterado.
-- **Open question:** O motorista pode corrigir ou apagar o que registrou, ou só os pais? (Recomendo: o motorista corrige só o do próprio dia; os pais corrigem tudo.) — decide o usuário.
-- **Open question:** Qual login o motorista aceita (PIN, link no WhatsApp, ficar sempre logado)? — decidir com ele.
-- **Open question:** O número CRS é sempre numérico? Pode repetir? Deve avisar se repetir? — perguntar à mãe.
-- **Open question:** Qual celular o motorista tem (Android ou iPhone)? — usuário.
+- **Decidido (2026-12-21):** O motorista edita/apaga só os registros **do próprio dia**; qualquer outra alteração é só do administrador (pais).
+- **Decidido:** O motorista fica sempre logado. O usuário cria a conta dele e deixa o app pronto no aparelho; só se a sessão cair o usuário reentrega o login.
+- **Decidido:** Celular do motorista é provavelmente Android.
+- **Decidido:** O número CRS é numérico e **não se repete** (ex.: 15/12, CRS 1195676, R$ 70,50). O app recusa CRS já registrado. Vários fretes no mesmo dia são normais.
+- **Decidido:** Repositório público, então nenhuma chave secreta entra no código.
 - **Open question:** Os dados ficam no Supabase (nuvem gratuita). Tudo bem para a família? — usuário.
 
 ## What Agents Should Ask You
