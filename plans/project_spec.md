@@ -25,7 +25,8 @@
 1. **Motorista registra frete:** abre o app → toca em "Novo frete" → confirma o dia (já vem preenchido com hoje) → digita o número CRS → digita o valor → toca em "Salvar" → vê confirmação grande ("Salvo!"). Sem internet, o frete fica guardado no celular e aparece marcado como "aguardando envio".
 2. **Sincronização:** quando a internet volta, os fretes pendentes são enviados sozinhos, sem o motorista fazer nada.
 3. **Pais consultam:** abrem o app/site → veem a quinzena atual e podem trocar para quinzenas anteriores → veem a lista (dia, CRS, valor) e o **total** da quinzena.
-4. **Correção:** o motorista pode corrigir ou apagar um frete que ele mesmo registrou (ver pontos em aberto); os pais também podem editar/apagar.
+4. **Histórico:** o administrador abre a tela "Histórico" e vê, do mais recente para o mais antigo, quem criou/alterou/apagou cada frete, quando e o que mudou (ex.: "Motorista alterou o valor do CRS 1195676 de R$ 70,50 para R$ 75,00"). Dá para filtrar por frete.
+5. **Correção:** o motorista pode corrigir ou apagar um frete que ele mesmo registrou (ver pontos em aberto); os pais também podem editar/apagar.
 
 ### UI/UX
 - **Tela do motorista:** uma tela inicial com um botão enorme "Novo frete" e, abaixo, os últimos fretes registrados (para ele ver que deu certo). Letra grande, alto contraste, poucos botões, nada de menus.
@@ -43,6 +44,7 @@
 - Tela dos pais: lista por quinzena (1–15 e 16–fim do mês) com total, navegação entre quinzenas, no celular e no computador.
 - Acesso protegido: só o motorista e os pais conseguem entrar (login simples).
 - Corrigir/apagar um registro.
+- **Histórico de atividades (só administradores veem):** cada criação, alteração e exclusão de frete é registrada com quem fez, quando e o que mudou (valores de antes e depois). O motorista não vê o histórico, não pode alterá-lo nem apagá-lo.
 
 **Deferred (not in the MVP, may come later):**
 - Foto da notinha, cliente, origem/destino.
@@ -78,7 +80,7 @@
 **Building blocks:**
 - **Frontend:** duas visões no mesmo app, escolhidas pelo perfil de quem entrou (motorista vê "Novo frete"; pais veem quinzenas e totais).
 - **Backend:** Supabase com regras de acesso por usuário (row-level security).
-- **Database:** tabela de fretes.
+- **Database:** tabela de fretes e tabela de histórico. O histórico é gravado **pelo próprio banco** (gatilho/trigger), não pelo app, para que o motorista não consiga pular o registro nem adulterá-lo.
 - **Auth:** 3 contas (motorista, mãe, pai). Para o motorista, entrada o mais fácil possível (ficar logado "para sempre" no aparelho; PIN curto ou link mágico no primeiro acesso) **(research needed)**.
 - **File storage:** não necessário no MVP.
 
@@ -87,6 +89,7 @@ Motorista → App (IndexedDB, fila offline) ──(quando online)──> Supabas
 ```
 
 ### Data Model
+- **historico** (só acréscimo, nunca editado nem apagado): `id`, `frete_id`, `acao` (criou/editou/apagou), `quem` (usuário), `quando` (hora do servidor), `feito_em_aparelho` (hora no celular, útil quando o registro foi feito offline), `antes` e `depois` (cópia dos campos do frete).
 - **frete:** `id` (UUID gerado no celular, evita duplicar no reenvio), `data` (dia do frete), `crs` (texto, pois pode ter zeros à esquerda), `valor_centavos` (inteiro, evita erro de arredondamento), `criado_por`, `criado_em`, `atualizado_em`, `apagado_em` (apagar de forma reversível).
 - **Quinzena:** não é tabela; calculada pela data: dias 1–15 = 1ª; dia 16 até o último dia do mês = 2ª.
 
@@ -120,6 +123,10 @@ No dia 16, a mãe abre o app (celular ou computador), vê a quinzena de 1 a 15 c
 | Corrigir/apagar | Editar valor e apagar um frete | Total recalculado; frete apagado some da lista |
 | Acesso protegido | Abrir o app sem login e com conta de outra pessoa | Sem login não vê dados; só as 3 contas autorizadas acessam |
 | Valor inválido | Salvar com CRS ou valor vazio, valor 0 ou negativo | Mensagem clara em português e nada é salvo |
+| Histórico registra tudo | Criar, editar e apagar um frete como motorista | Aparecem 3 linhas no histórico com autor, hora e valores de antes/depois corretos |
+| Histórico invisível ao motorista | Tentar ler e alterar a tabela de histórico logado como motorista (pela tela e por chamada direta à API) | Nenhum dado devolvido; alteração e exclusão recusadas pelo banco |
+| Histórico de registro offline | Registrar frete sem internet e sincronizar depois | Linha do histórico existe, com a hora do aparelho e a hora do servidor |
+| Histórico visível ao administrador | Abrir a tela de histórico como mãe/pai | Lista completa em ordem do mais recente, com filtro por frete |
 | Facilidade para o motorista | Teste com o motorista real: registrar um frete sem ajuda | Conclui em menos de 1 minuto, sem ajuda (**verificação humana**) |
 
 ### End-to-End Proof
@@ -145,6 +152,8 @@ No dia 16, a mãe abre o app (celular ou computador), vê a quinzena de 1 a 15 c
 - **Decidido:** Celular do motorista é provavelmente Android.
 - **Decidido:** O número CRS é numérico e **não se repete** (ex.: 15/12, CRS 1195676, R$ 70,50). O app recusa CRS já registrado. Vários fretes no mesmo dia são normais.
 - **Decidido:** Repositório público, então nenhuma chave secreta entra no código.
+- **Decidido (2026-12-22):** Haverá histórico de atividades (criar, alterar, apagar) visível só para administradores.
+- **Open question:** Por quanto tempo guardar o histórico? (Recomendo: para sempre, é pouco dado.) — usuário.
 - **Open question:** Os dados ficam no Supabase (nuvem gratuita). Tudo bem para a família? — usuário.
 
 ## What Agents Should Ask You
