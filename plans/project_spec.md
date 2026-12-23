@@ -26,7 +26,8 @@
 2. **Sincronização:** quando a internet volta, os fretes pendentes são enviados sozinhos, sem o motorista fazer nada.
 3. **Pais consultam:** abrem o app/site → veem a quinzena atual e podem trocar para quinzenas anteriores → veem a lista (dia, CRS, valor) e o **total** da quinzena.
 4. **Histórico:** o administrador abre a tela "Histórico" e vê, do mais recente para o mais antigo, quem criou/alterou/apagou cada frete, quando e o que mudou (ex.: "Motorista alterou o valor do CRS 1195676 de R$ 70,50 para R$ 75,00"). Dá para filtrar por frete.
-5. **Correção:** o motorista pode corrigir ou apagar um frete que ele mesmo registrou (ver pontos em aberto); os pais também podem editar/apagar.
+5. **Limpar o histórico:** o administrador abre o histórico → marca algumas atividades (ou toca "Marcar todas", ou "Selecionar as com mais de 6 meses / 1 ano") → toca "Apagar selecionadas" → o app mostra "Apagar 12 atividades? Isso não pode ser desfeito." → confirma → elas somem.
+6. **Correção:** o motorista pode corrigir ou apagar um frete que ele mesmo registrou (ver pontos em aberto); os pais também podem editar/apagar.
 
 ### UI/UX
 - **Tela do motorista:** uma tela inicial com um botão enorme "Novo frete" e, abaixo, os últimos fretes registrados (para ele ver que deu certo). Letra grande, alto contraste, poucos botões, nada de menus.
@@ -45,6 +46,7 @@
 - Acesso protegido: só o motorista e os pais conseguem entrar (login simples).
 - Corrigir/apagar um registro.
 - **Histórico de atividades (só administradores veem):** cada criação, alteração e exclusão de frete é registrada com quem fez, quando e o que mudou (valores de antes e depois). O motorista não vê o histórico, não pode alterá-lo nem apagá-lo.
+- **Limpeza do histórico (só administradores):** na tela do histórico o administrador pode (a) marcar atividades uma a uma, (b) botão "Marcar todas", (c) botão "Apagar selecionadas", e (d) atalhos "Selecionar as com mais de 6 meses" e "Selecionar as com mais de 1 ano", que só marcam as atividades antigas para ele conferir e apagar. Toda exclusão pede confirmação mostrando quantas atividades serão apagadas.
 
 **Deferred (not in the MVP, may come later):**
 - Foto da notinha, cliente, origem/destino.
@@ -83,13 +85,14 @@
 - **Database:** tabela de fretes e tabela de histórico. O histórico é gravado **pelo próprio banco** (gatilho/trigger), não pelo app, para que o motorista não consiga pular o registro nem adulterá-lo.
 - **Auth:** 3 contas (motorista, mãe, pai). Para o motorista, entrada o mais fácil possível (ficar logado "para sempre" no aparelho; PIN curto ou link mágico no primeiro acesso) **(research needed)**.
 - **File storage:** não necessário no MVP.
+- **Limpeza do histórico:** a exclusão passa por regra no banco que só aceita administradores (nunca o motorista). Cada limpeza deixa uma linha-resumo no próprio histórico ("Mãe apagou 12 atividades em 22/12/2026"), sem o conteúdo apagado, para saber que houve limpeza.
 
 ```
 Motorista → App (IndexedDB, fila offline) ──(quando online)──> Supabase (Postgres) <── App ← Pais (celular/PC)
 ```
 
 ### Data Model
-- **historico** (só acréscimo, nunca editado nem apagado): `id`, `frete_id`, `acao` (criou/editou/apagou), `quem` (usuário), `quando` (hora do servidor), `feito_em_aparelho` (hora no celular, útil quando o registro foi feito offline), `antes` e `depois` (cópia dos campos do frete).
+- **historico** (nunca editado; só um administrador pode apagar linhas, nunca o motorista): `id`, `frete_id`, `acao` (criou/editou/apagou), `quem` (usuário), `quando` (hora do servidor), `feito_em_aparelho` (hora no celular, útil quando o registro foi feito offline), `antes` e `depois` (cópia dos campos do frete).
 - **frete:** `id` (UUID gerado no celular, evita duplicar no reenvio), `data` (dia do frete), `crs` (texto, pois pode ter zeros à esquerda), `valor_centavos` (inteiro, evita erro de arredondamento), `criado_por`, `criado_em`, `atualizado_em`, `apagado_em` (apagar de forma reversível).
 - **Quinzena:** não é tabela; calculada pela data: dias 1–15 = 1ª; dia 16 até o último dia do mês = 2ª.
 
@@ -125,6 +128,11 @@ No dia 16, a mãe abre o app (celular ou computador), vê a quinzena de 1 a 15 c
 | Valor inválido | Salvar com CRS ou valor vazio, valor 0 ou negativo | Mensagem clara em português e nada é salvo |
 | Histórico registra tudo | Criar, editar e apagar um frete como motorista | Aparecem 3 linhas no histórico com autor, hora e valores de antes/depois corretos |
 | Histórico invisível ao motorista | Tentar ler e alterar a tabela de histórico logado como motorista (pela tela e por chamada direta à API) | Nenhum dado devolvido; alteração e exclusão recusadas pelo banco |
+| Só administrador apaga histórico | Tentar apagar linhas do histórico logado como motorista (tela e chamada direta à API) e como administrador | Motorista: recusado pelo banco, nada some; administrador: as linhas selecionadas somem |
+| Selecionar e apagar | Como administrador: marcar 2 atividades e apagar; usar "Marcar todas" e apagar | Só as marcadas somem; com "Marcar todas", todas somem; a confirmação mostra a quantidade correta |
+| Atalhos 6 meses / 1 ano | Criar atividades com datas de 1 mês, 7 meses e 13 meses atrás; usar cada atalho | "6 meses" marca as de 7 e 13 meses; "1 ano" marca só a de 13 meses; a de 1 mês nunca é marcada |
+| Aviso e cancelar | Tocar "Apagar selecionadas" e cancelar a confirmação | Nada é apagado |
+| Registro da limpeza | Apagar atividades como administrador | Fica uma linha-resumo com quem apagou, quando e quantas, sem o conteúdo |
 | Histórico de registro offline | Registrar frete sem internet e sincronizar depois | Linha do histórico existe, com a hora do aparelho e a hora do servidor |
 | Histórico visível ao administrador | Abrir a tela de histórico como mãe/pai | Lista completa em ordem do mais recente, com filtro por frete |
 | Facilidade para o motorista | Teste com o motorista real: registrar um frete sem ajuda | Conclui em menos de 1 minuto, sem ajuda (**verificação humana**) |
@@ -153,7 +161,10 @@ No dia 16, a mãe abre o app (celular ou computador), vê a quinzena de 1 a 15 c
 - **Decidido:** O número CRS é numérico e **não se repete** (ex.: 15/12, CRS 1195676, R$ 70,50). O app recusa CRS já registrado. Vários fretes no mesmo dia são normais.
 - **Decidido:** Repositório público, então nenhuma chave secreta entra no código.
 - **Decidido (2026-12-22):** Haverá histórico de atividades (criar, alterar, apagar) visível só para administradores.
-- **Open question:** Por quanto tempo guardar o histórico? (Recomendo: para sempre, é pouco dado.) — usuário.
+- **Assumption:** "Opção dos últimos 6 meses ou 1 ano" significa selecionar/apagar as atividades **mais antigas** que 6 meses ou 1 ano (guardando as recentes). Se a ideia era o contrário (apagar só as dos últimos 6 meses), é só trocar.
+- **Recomendação (a confirmar):** não apagar o histórico automaticamente sem o administrador ver; os atalhos só marcam, e o administrador confere e confirma. Assim nada some por engano. Pode virar limpeza 100% automática depois, se preferirem.
+- **Recomendação (a confirmar):** oferecer "Baixar histórico (planilha)" antes de apagar, para guardar uma cópia. Entra na versão 2.
+- **Open question:** Por quanto tempo guardar o histórico por padrão? (Recomendo: para sempre, até o administrador limpar; é pouco dado.) — usuário.
 - **Open question:** Os dados ficam no Supabase (nuvem gratuita). Tudo bem para a família? — usuário.
 
 ## What Agents Should Ask You
