@@ -164,6 +164,10 @@ No dia 16, a mãe abre o app (celular ou computador), vê a quinzena de 1 a 15 c
 - **Assumption:** "Opção dos últimos 6 meses ou 1 ano" significa selecionar/apagar as atividades **mais antigas** que 6 meses ou 1 ano (guardando as recentes). Se a ideia era o contrário (apagar só as dos últimos 6 meses), é só trocar.
 - **Recomendação (a confirmar):** não apagar o histórico automaticamente sem o administrador ver; os atalhos só marcam, e o administrador confere e confirma. Assim nada some por engano. Pode virar limpeza 100% automática depois, se preferirem.
 - **Recomendação (a confirmar):** oferecer "Baixar histórico (planilha)" antes de apagar, para guardar uma cópia. Entra na versão 2.
+- **Decidido (2026-12-23):** O motorista vê só a lista de fretes (sem total em dinheiro) e, por padrão, só a quinzena atual.
+- **Decidido:** A tela dos administradores é uma lista simples, em ordem de dia, com o total da quinzena grande no topo.
+- **Decidido:** Os administradores também registram fretes, em qualquer data; o histórico mostra que foi feito por eles.
+- **Decidido:** Edição feita offline pelo motorista vale pela hora do celular: se foi feita no dia do frete, é aceita mesmo enviada depois (janela de 3 dias, e o histórico mostra a hora do celular e a do servidor).
 - **Open question:** Por quanto tempo guardar o histórico por padrão? (Recomendo: para sempre, até o administrador limpar; é pouco dado.) — usuário.
 - **Open question:** Os dados ficam no Supabase (nuvem gratuita). Tudo bem para a família? — usuário.
 

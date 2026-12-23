@@ -42,7 +42,7 @@ create table public.fretes (
   criado_por        uuid not null default auth.uid() references auth.users (id),
   criado_em         timestamptz not null default now(),
   atualizado_em     timestamptz not null default now(),
-  feito_em_aparelho timestamptz                              -- hora no celular (útil quando foi offline)
+  feito_em_aparelho timestamptz                              -- hora no celular da última ação (criar/editar), mesmo se foi offline
 );
 -- O número CRS não se repete (fretes apagados liberam o número).
 create unique index fretes_crs_unico on public.fretes (crs) where not apagado;
@@ -56,21 +56,33 @@ language sql stable as $$ select (now() at time zone 'America/Sao_Paulo')::date 
 -- Administrador: vê e altera tudo.
 create policy "admin vê tudo"   on public.fretes for select to authenticated using (public.eh_admin());
 create policy "admin altera"    on public.fretes for update to authenticated using (public.eh_admin()) with check (public.eh_admin());
--- Motorista: vê os próprios, cria, e só altera os próprios fretes DE HOJE.
+-- Motorista: vê os próprios, cria, e altera os próprios fretes (a regra "só do dia" está no gatilho abaixo).
 create policy "motorista vê os seus"  on public.fretes for select to authenticated using (criado_por = auth.uid());
 create policy "criar frete"           on public.fretes for insert to authenticated with check (criado_por = auth.uid());
-create policy "motorista altera hoje" on public.fretes for update to authenticated
-  using (criado_por = auth.uid() and data = public.hoje_br())
+create policy "motorista altera"      on public.fretes for update to authenticated
+  using (criado_por = auth.uid())
   with check (criado_por = auth.uid());
 -- Não existe política de DELETE: ninguém apaga a linha de verdade.
 
--- Mantém "atualizado_em" certo e impede trocar quem criou.
+-- Mantém "atualizado_em" certo, impede trocar quem criou e aplica a regra do motorista:
+-- ele só altera um frete se a alteração foi feita NO CELULAR no mesmo dia do frete.
+-- Vale a hora do celular (feito_em_aparelho), então uma edição feita hoje sem internet
+-- e enviada amanhã é aceita. A hora do celular precisa ser recente (até 3 dias) para
+-- não servir de brecha para mexer em fretes antigos.
 create function public.antes_de_atualizar_frete() returns trigger
 language plpgsql as $$
 begin
   new.criado_por    := old.criado_por;
   new.criado_em     := old.criado_em;
   new.atualizado_em := now();
+  if not public.eh_admin() then
+    if new.feito_em_aparelho is null
+       or new.feito_em_aparelho < now() - interval '3 days'
+       or new.feito_em_aparelho > now() + interval '5 minutes'
+       or old.data <> (new.feito_em_aparelho at time zone 'America/Sao_Paulo')::date then
+      raise exception 'O motorista só pode alterar fretes do próprio dia.' using errcode = '42501';
+    end if;
+  end if;
   return new;
 end $$;
 create trigger fretes_antes_atualizar before update on public.fretes
