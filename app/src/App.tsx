@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { carregar, salvar } from './lib/armazenamento'
 import { formatarReais } from './lib/dinheiro'
-import { hoje, motoristaPodeEditar, novoFrete, validar, type Frete } from './lib/fretes'
+import { editado, hoje, motoristaPodeEditar, novoFrete, validar, type Frete } from './lib/fretes'
 
 const dataBR = (d: string) => d.split('-').reverse().join('/')
 
@@ -29,9 +29,9 @@ export default function App() {
         frete={atual}
         fretes={fretes}
         aoCancelar={() => setEditando(null)}
-        aoApagar={atual ? async () => { await gravar(fretes.map((f) => f.id === atual.id ? { ...f, apagado: true, enviado: false } : f)); setEditando(null) } : undefined}
+        aoApagar={atual ? async () => { await gravar(fretes.map((f) => f.id === atual.id ? editado(f, { apagado: true }) : f)); setEditando(null) } : undefined}
         aoSalvar={async (v) => {
-          if (atual) await gravar(fretes.map((f) => f.id === atual.id ? { ...f, ...v, enviado: false } : f))
+          if (atual) await gravar(fretes.map((f) => f.id === atual.id ? editado(f, v) : f))
           else await gravar([novoFrete(v), ...fretes])
           setEditando(null)
         }}

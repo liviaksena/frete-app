@@ -75,6 +75,10 @@ begin
   new.criado_por    := old.criado_por;
   new.criado_em     := old.criado_em;
   new.atualizado_em := now();
+  -- Reenvio idêntico (ex.: a resposta se perdeu na internet): nada mudou, não precisa conferir.
+  if new.data = old.data and new.crs = old.crs and new.valor_centavos = old.valor_centavos and new.apagado = old.apagado then
+    return new;
+  end if;
   if not public.eh_admin() then
     if new.feito_em_aparelho is null
        or new.feito_em_aparelho < now() - interval '3 days'

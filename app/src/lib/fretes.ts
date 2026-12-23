@@ -7,6 +7,8 @@ export type Frete = {
   valorCentavos: number
   enviado: boolean // false = ainda guardado só no celular
   apagado: boolean
+  feitoEm: string // hora (ISO) no celular da última ação: criar ou editar
+  erroEnvio?: string // a nuvem recusou o envio; some quando o frete é editado
 }
 
 export type Rascunho = { data: string; crs: string; valor: string }
@@ -37,8 +39,13 @@ export function motoristaPodeEditar(f: Frete, dataHoje: string): boolean {
   return f.data === dataHoje
 }
 
-export function novoFrete(v: { data: string; crs: string; valorCentavos: number }): Frete {
-  return { id: crypto.randomUUID(), ...v, enviado: false, apagado: false }
+export function novoFrete(v: { data: string; crs: string; valorCentavos: number }, agora = new Date()): Frete {
+  return { id: crypto.randomUUID(), ...v, enviado: false, apagado: false, feitoEm: agora.toISOString() }
+}
+
+/** Aplica uma edição ou exclusão: volta a ficar "pendente de envio" e limpa erro antigo. */
+export function editado(f: Frete, mudancas: Partial<Pick<Frete, 'data' | 'crs' | 'valorCentavos' | 'apagado'>>, agora = new Date()): Frete {
+  return { ...f, ...mudancas, enviado: false, erroEnvio: undefined, feitoEm: agora.toISOString() }
 }
 
 export function total(fretes: Frete[]): number {
