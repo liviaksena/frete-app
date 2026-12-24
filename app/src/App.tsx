@@ -51,7 +51,7 @@ export default function App() {
           return (
             <li key={f.id}>
               <button className="item" disabled={!pode} onClick={() => setEditando(f.id)}>
-                <span>{dataBR(f.data)} · CSR {f.crs}</span>
+                <span>{dataBR(f.data)} · CSR {f.csr}</span>
                 <strong>{formatarReais(f.valorCentavos)}</strong>
                 <small>{f.enviado ? 'Enviado ✓' : 'Guardado no celular'}</small>
               </button>
@@ -66,18 +66,18 @@ export default function App() {
 function Formulario(p: {
   frete?: Frete
   fretes: Frete[]
-  aoSalvar: (v: { data: string; crs: string; valorCentavos: number }) => Promise<void>
+  aoSalvar: (v: { data: string; csr: string; valorCentavos: number }) => Promise<void>
   aoCancelar: () => void
   aoApagar?: () => Promise<void>
 }) {
   const [data, setData] = useState(p.frete?.data ?? hoje())
-  const [crs, setCrs] = useState(p.frete?.crs ?? '')
+  const [csr, setCsr] = useState(p.frete?.csr ?? '')
   const [valor, setValor] = useState(p.frete ? (p.frete.valorCentavos / 100).toFixed(2).replace('.', ',') : '')
   const [erro, setErro] = useState('')
 
   async function enviar(e: React.FormEvent) {
     e.preventDefault()
-    const r = validar({ data, crs, valor }, p.fretes, p.frete?.id)
+    const r = validar({ data, csr, valor }, p.fretes, p.frete?.id)
     if ('erro' in r) return setErro(r.erro)
     await p.aoSalvar(r)
   }
@@ -87,7 +87,7 @@ function Formulario(p: {
       <h1>{p.frete ? 'Corrigir frete' : 'Novo frete'}</h1>
       <form onSubmit={enviar}>
         <label>Dia <input type="date" value={data} onChange={(e) => setData(e.target.value)} /></label>
-        <label>Número CSR <input inputMode="numeric" value={crs} onChange={(e) => setCrs(e.target.value)} /></label>
+        <label>Número CSR <input inputMode="numeric" value={csr} onChange={(e) => setCsr(e.target.value)} /></label>
         <label>Valor (R$) <input inputMode="decimal" placeholder="70,50" value={valor} onChange={(e) => setValor(e.target.value)} /></label>
         {erro && <p className="erro" role="alert">{erro}</p>}
         <button className="grande" type="submit">Salvar</button>

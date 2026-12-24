@@ -1,31 +1,31 @@
 import { describe, expect, it } from 'vitest'
 import { motoristaPodeEditar, novoFrete, total, validar, type Frete } from './fretes'
 
-const f = (crs: string, valorCentavos: number, extra: Partial<Frete> = {}): Frete => ({
-  ...novoFrete({ data: '2026-12-15', crs, valorCentavos }),
+const f = (csr: string, valorCentavos: number, extra: Partial<Frete> = {}): Frete => ({
+  ...novoFrete({ data: '2026-12-15', csr, valorCentavos }),
   ...extra,
 })
 
 describe('validar', () => {
   it('aceita o exemplo real: 15/12, CSR 1195676, R$ 70,50', () => {
-    expect(validar({ data: '2026-12-15', crs: '1195676', valor: '70,50' }, [])).toEqual({
-      data: '2026-12-15', crs: '1195676', valorCentavos: 7050,
+    expect(validar({ data: '2026-12-15', csr: '1195676', valor: '70,50' }, [])).toEqual({
+      data: '2026-12-15', csr: '1195676', valorCentavos: 7050,
     })
   })
   it('recusa CSR repetido, mas aceita se o outro foi apagado', () => {
-    const r = { data: '2026-12-15', crs: '1195676', valor: '70,50' }
+    const r = { data: '2026-12-15', csr: '1195676', valor: '70,50' }
     expect(validar(r, [f('1195676', 7050)])).toHaveProperty('erro')
     expect(validar(r, [f('1195676', 7050, { apagado: true })])).not.toHaveProperty('erro')
   })
   it('ao editar, o próprio frete não conta como repetido', () => {
     const existente = f('1195676', 7050)
-    expect(validar({ data: '2026-12-15', crs: '1195676', valor: '80' }, [existente], existente.id)).not.toHaveProperty('erro')
+    expect(validar({ data: '2026-12-15', csr: '1195676', valor: '80' }, [existente], existente.id)).not.toHaveProperty('erro')
   })
   it('recusa CSR vazio, com letras, e valor vazio ou zero', () => {
-    expect(validar({ data: '2026-12-15', crs: '', valor: '10' }, [])).toHaveProperty('erro')
-    expect(validar({ data: '2026-12-15', crs: '12ab', valor: '10' }, [])).toHaveProperty('erro')
-    expect(validar({ data: '2026-12-15', crs: '1', valor: '' }, [])).toHaveProperty('erro')
-    expect(validar({ data: '2026-12-15', crs: '1', valor: '0' }, [])).toHaveProperty('erro')
+    expect(validar({ data: '2026-12-15', csr: '', valor: '10' }, [])).toHaveProperty('erro')
+    expect(validar({ data: '2026-12-15', csr: '12ab', valor: '10' }, [])).toHaveProperty('erro')
+    expect(validar({ data: '2026-12-15', csr: '1', valor: '' }, [])).toHaveProperty('erro')
+    expect(validar({ data: '2026-12-15', csr: '1', valor: '0' }, [])).toHaveProperty('erro')
   })
 })
 

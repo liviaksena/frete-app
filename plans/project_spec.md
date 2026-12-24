@@ -93,7 +93,7 @@ Motorista → App (IndexedDB, fila offline) ──(quando online)──> Supabas
 
 ### Data Model
 - **historico** (nunca editado; só um administrador pode apagar linhas, nunca o motorista): `id`, `frete_id`, `acao` (criou/editou/apagou), `quem` (usuário), `quando` (hora do servidor), `feito_em_aparelho` (hora no celular, útil quando o registro foi feito offline), `antes` e `depois` (cópia dos campos do frete).
-- **frete:** `id` (UUID gerado no celular, evita duplicar no reenvio), `data` (dia do frete), `crs` (texto, pois pode ter zeros à esquerda), `valor_centavos` (inteiro, evita erro de arredondamento), `criado_por`, `criado_em`, `atualizado_em`, `apagado_em` (apagar de forma reversível).
+- **frete:** `id` (UUID gerado no celular, evita duplicar no reenvio), `data` (dia do frete), `csr` (texto, pois pode ter zeros à esquerda), `valor_centavos` (inteiro, evita erro de arredondamento), `criado_por`, `criado_em`, `atualizado_em`, `apagado_em` (apagar de forma reversível).
 - **Quinzena:** não é tabela; calculada pela data: dias 1–15 = 1ª; dia 16 até o último dia do mês = 2ª.
 
 ### External Services and Setup

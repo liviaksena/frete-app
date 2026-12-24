@@ -12,7 +12,7 @@ export const supabase = url && chave ? createClient(url, chave) : null
 type Erro = { code?: string; message: string }
 
 function traduzir(e: Erro): Resultado {
-  if (e.code === '23505' && e.message.includes('fretes_crs_unico')) return { ok: false, motivo: 'crs-repetido', mensagem: e.message }
+  if (e.code === '23505' && e.message.includes('fretes_csr_unico')) return { ok: false, motivo: 'csr-repetido', mensagem: e.message }
   if (e.code === '42501' || /row-level security|permission denied/i.test(e.message)) return { ok: false, motivo: 'sem-permissao', mensagem: e.message }
   if (!e.code || /fetch|network|timeout/i.test(e.message)) return { ok: false, motivo: 'rede', mensagem: e.message }
   return { ok: false, motivo: 'outro', mensagem: e.message }
@@ -23,7 +23,7 @@ export const nuvem: Nuvem = {
     if (!supabase) return { ok: false, motivo: 'rede', mensagem: 'Nuvem não configurada' }
     const linha = {
       data: f.data,
-      crs: f.crs,
+      csr: f.csr,
       valor_centavos: f.valorCentavos,
       apagado: f.apagado,
       feito_em_aparelho: f.feitoEm,
@@ -31,7 +31,7 @@ export const nuvem: Nuvem = {
     // Primeiro tenta criar. Se este id já existe na nuvem, é uma edição: atualiza.
     const criar = await supabase.from('fretes').insert({ id: f.id, ...linha })
     if (!criar.error) return { ok: true }
-    if (criar.error.code === '23505' && !criar.error.message.includes('fretes_crs_unico')) {
+    if (criar.error.code === '23505' && !criar.error.message.includes('fretes_csr_unico')) {
       const atualizar = await supabase.from('fretes').update(linha).eq('id', f.id).select('id')
       if (atualizar.error) return traduzir(atualizar.error)
       // Sem erro mas nenhuma linha alterada = a regra de acesso escondeu o frete.

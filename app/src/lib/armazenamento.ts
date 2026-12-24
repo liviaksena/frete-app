@@ -5,7 +5,12 @@ import type { Frete } from './fretes'
 const CHAVE = 'fretes'
 
 export async function carregar(): Promise<Frete[]> {
-  return (await get<Frete[]>(CHAVE)) ?? []
+  const salvos = (await get<Frete[]>(CHAVE)) ?? []
+  // Fretes guardados antes de o campo se chamar "csr" tinham o nome antigo "crs".
+  return salvos.map((f) => {
+    const antigo = f as Frete & { crs?: string }
+    return antigo.crs !== undefined && antigo.csr === undefined ? { ...f, csr: antigo.crs } : f
+  })
 }
 
 export async function salvar(fretes: Frete[]): Promise<void> {

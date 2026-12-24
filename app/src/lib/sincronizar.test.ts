@@ -2,12 +2,12 @@ import { describe, expect, it } from 'vitest'
 import { editado, novoFrete, type Frete } from './fretes'
 import { sincronizar, type Nuvem, type Resultado } from './sincronizar'
 
-const frete = (crs: string) => novoFrete({ data: '2026-12-15', crs, valorCentavos: 7050 })
+const frete = (csr: string) => novoFrete({ data: '2026-12-15', csr, valorCentavos: 7050 })
 
 /** Nuvem falsa: guarda o que recebe e responde como mandarmos. */
 function nuvemFalsa(responder: (f: Frete) => Resultado = () => ({ ok: true })) {
   const recebidos: string[] = []
-  const nuvem: Nuvem = { salvar: async (f) => { recebidos.push(f.crs); return responder(f) } }
+  const nuvem: Nuvem = { salvar: async (f) => { recebidos.push(f.csr); return responder(f) } }
   return { nuvem, recebidos }
 }
 
@@ -34,7 +34,7 @@ describe('sincronizar', () => {
   })
 
   it('CSR repetido na nuvem: marca o erro nesse frete e envia os outros', async () => {
-    const { nuvem } = nuvemFalsa((f) => (f.crs === '1' ? { ok: false, motivo: 'crs-repetido', mensagem: '' } : { ok: true }))
+    const { nuvem } = nuvemFalsa((f) => (f.csr === '1' ? { ok: false, motivo: 'csr-repetido', mensagem: '' } : { ok: true }))
     const r = await sincronizar([frete('1'), frete('2')], nuvem)
     expect(r[0].enviado).toBe(false)
     expect(r[0].erroEnvio).toContain('CSR')
@@ -46,13 +46,13 @@ describe('sincronizar', () => {
     const recusado = { ...frete('1'), erroEnvio: 'recusado' }
     await sincronizar([recusado], nuvem)
     expect(recebidos).toEqual([])
-    await sincronizar([editado(recusado, { crs: '9' })], nuvem)
+    await sincronizar([editado(recusado, { csr: '9' })], nuvem)
     expect(recebidos).toEqual(['9'])
   })
 
   it('edição volta a ficar pendente e guarda a hora do celular', () => {
     const f = { ...frete('1'), enviado: true }
-    const e = editado(f, { crs: '2' }, new Date('2026-12-15T10:00:00Z'))
+    const e = editado(f, { csr: '2' }, new Date('2026-12-15T10:00:00Z'))
     expect(e.enviado).toBe(false)
     expect(e.feitoEm).toBe('2026-12-15T10:00:00.000Z')
   })

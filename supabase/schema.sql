@@ -36,7 +36,7 @@ create policy "ver o próprio perfil ou, sendo admin, todos" on public.perfis
 create table public.fretes (
   id                uuid primary key,                       -- gerado no celular: evita duplicar no reenvio
   data              date not null,
-  crs               text not null check (crs ~ '^[0-9]+$'),
+  csr               text not null check (csr ~ '^[0-9]+$'),
   valor_centavos    integer not null check (valor_centavos > 0),
   apagado           boolean not null default false,         -- "apagar" só marca; o histórico guarda tudo
   criado_por        uuid not null default auth.uid() references auth.users (id),
@@ -45,7 +45,7 @@ create table public.fretes (
   feito_em_aparelho timestamptz                              -- hora no celular da última ação (criar/editar), mesmo se foi offline
 );
 -- O número CSR não se repete (fretes apagados liberam o número).
-create unique index fretes_crs_unico on public.fretes (crs) where not apagado;
+create unique index fretes_csr_unico on public.fretes (csr) where not apagado;
 create index fretes_data on public.fretes (data);
 alter table public.fretes enable row level security;
 
@@ -76,7 +76,7 @@ begin
   new.criado_em     := old.criado_em;
   new.atualizado_em := now();
   -- Reenvio idêntico (ex.: a resposta se perdeu na internet): nada mudou, não precisa conferir.
-  if new.data = old.data and new.crs = old.crs and new.valor_centavos = old.valor_centavos and new.apagado = old.apagado then
+  if new.data = old.data and new.csr = old.csr and new.valor_centavos = old.valor_centavos and new.apagado = old.apagado then
     return new;
   end if;
   if not public.eh_admin() then

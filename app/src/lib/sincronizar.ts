@@ -3,13 +3,13 @@ import type { Frete } from './fretes'
 
 export type Resultado =
   | { ok: true }
-  | { ok: false; motivo: 'rede' | 'crs-repetido' | 'sem-permissao' | 'outro'; mensagem: string }
+  | { ok: false; motivo: 'rede' | 'csr-repetido' | 'sem-permissao' | 'outro'; mensagem: string }
 
 /** Qualquer coisa que consiga guardar um frete na nuvem (o Supabase de verdade, ou um falso nos testes). */
 export type Nuvem = { salvar(f: Frete): Promise<Resultado> }
 
 const MENSAGENS = {
-  'crs-repetido': 'Esse número CSR já existe na nuvem. Fale com um administrador.',
+  'csr-repetido': 'Esse número CSR já existe na nuvem. Fale com um administrador.',
   'sem-permissao': 'Não foi possível enviar este frete. Fale com um administrador.',
 } as const
 

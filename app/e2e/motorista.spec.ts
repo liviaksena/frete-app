@@ -1,9 +1,9 @@
 import { expect, test, type Page } from '@playwright/test'
 
-async function registrar(page: Page, crs: string, valor: string, data?: string) {
+async function registrar(page: Page, csr: string, valor: string, data?: string) {
   await page.getByRole('button', { name: '+ Novo frete' }).click()
   if (data) await page.getByLabel('Dia').fill(data)
-  await page.getByLabel('Número CSR').fill(crs)
+  await page.getByLabel('Número CSR').fill(csr)
   await page.getByLabel('Valor (R$)').fill(valor)
   await page.getByRole('button', { name: 'Salvar' }).click()
 }
