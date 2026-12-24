@@ -87,7 +87,7 @@ function Formulario(p: {
       <h1>{p.frete ? 'Corrigir frete' : 'Novo frete'}</h1>
       <form onSubmit={enviar}>
         <label>Dia <input type="date" value={data} onChange={(e) => setData(e.target.value)} /></label>
-        <label>Número CRS <input inputMode="numeric" value={crs} onChange={(e) => setCrs(e.target.value)} /></label>
+        <label>CSR'S <input inputMode="numeric" value={crs} onChange={(e) => setCrs(e.target.value)} /></label>
         <label>Valor (R$) <input inputMode="decimal" placeholder="70,50" value={valor} onChange={(e) => setValor(e.target.value)} /></label>
         {erro && <p className="erro" role="alert">{erro}</p>}
         <button className="grande" type="submit">Salvar</button>

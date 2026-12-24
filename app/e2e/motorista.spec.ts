@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test'
 async function registrar(page: Page, crs: string, valor: string, data?: string) {
   await page.getByRole('button', { name: '+ Novo frete' }).click()
   if (data) await page.getByLabel('Dia').fill(data)
-  await page.getByLabel('Número CRS').fill(crs)
+  await page.getByLabel("CSR'S").fill(crs)
   await page.getByLabel('Valor (R$)').fill(valor)
   await page.getByRole('button', { name: 'Salvar' }).click()
 }
@@ -23,7 +23,7 @@ test('recusa CRS repetido e valor inválido, com mensagem em português', async 
   await registrar(page, '1195676', '70,50')
   await registrar(page, '1195676', '10')
   await expect(page.getByRole('alert')).toHaveText('Esse número CRS já foi registrado.')
-  await page.getByLabel('Número CRS').fill('1197890')
+  await page.getByLabel("CSR'S").fill('1197890')
   await page.getByLabel('Valor (R$)').fill('0')
   await page.getByRole('button', { name: 'Salvar' }).click()
   await expect(page.getByRole('alert')).toContainText('Digite o valor')
