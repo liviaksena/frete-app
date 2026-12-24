@@ -1,6 +1,6 @@
 # Meus Fretes
 
-App simples para o motorista do caminhão da família registrar cada frete no celular (**dia, número CRS e valor**), mesmo sem internet, e para os administradores (os donos do caminhão) verem a lista e o total de cada quinzena.
+App simples para o motorista do caminhão da família registrar cada frete no celular (**dia, número CSR (comprovante de serviço realizado) e valor**), mesmo sem internet, e para os administradores (os donos do caminhão) verem a lista e o total de cada quinzena.
 
 Substitui o caderno e a soma feita à mão a cada quinzena (dia 1 a 15 e dia 16 até o fim do mês).
 
@@ -9,7 +9,7 @@ Substitui o caderno e a soma feita à mão a cada quinzena (dia 1 a 15 e dia 16 
 ## O que o app faz
 
 **Para o motorista**
-- Registra um frete com três campos: dia (já vem com a data de hoje), número CRS e valor.
+- Registra um frete com três campos: dia (já vem com a data de hoje), número CSR e valor.
 - Funciona **sem internet**: os registros ficam guardados no celular.
 - Corrige ou apaga só os fretes **do dia de hoje**.
 - Telas simples, com botões e letras grandes.
@@ -20,7 +20,7 @@ Substitui o caderno e a soma feita à mão a cada quinzena (dia 1 a 15 e dia 16 
 - Consultam o **histórico de atividades** (quem criou, alterou ou apagou, quando e o que mudou) e podem limpá-lo.
 
 ## Regras importantes
-- O número CRS não se repete. Vários fretes no mesmo dia são normais.
+- O número CSR não se repete. Vários fretes no mesmo dia são normais.
 - Quinzenas: dia 1 a 15 e dia 16 até o último dia do mês.
 - O dinheiro é guardado em centavos (inteiros), para a soma nunca errar.
 

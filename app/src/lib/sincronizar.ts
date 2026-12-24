@@ -9,7 +9,7 @@ export type Resultado =
 export type Nuvem = { salvar(f: Frete): Promise<Resultado> }
 
 const MENSAGENS = {
-  'crs-repetido': 'Esse número CRS já existe na nuvem. Fale com um administrador.',
+  'crs-repetido': 'Esse número CSR já existe na nuvem. Fale com um administrador.',
   'sem-permissao': 'Não foi possível enviar este frete. Fale com um administrador.',
 } as const
 

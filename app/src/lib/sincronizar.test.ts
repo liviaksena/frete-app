@@ -33,11 +33,11 @@ describe('sincronizar', () => {
     expect(r.some((f) => f.erroEnvio)).toBe(false) // continua pendente, sem alarme
   })
 
-  it('CRS repetido na nuvem: marca o erro nesse frete e envia os outros', async () => {
+  it('CSR repetido na nuvem: marca o erro nesse frete e envia os outros', async () => {
     const { nuvem } = nuvemFalsa((f) => (f.crs === '1' ? { ok: false, motivo: 'crs-repetido', mensagem: '' } : { ok: true }))
     const r = await sincronizar([frete('1'), frete('2')], nuvem)
     expect(r[0].enviado).toBe(false)
-    expect(r[0].erroEnvio).toContain('CRS')
+    expect(r[0].erroEnvio).toContain('CSR')
     expect(r[1].enviado).toBe(true)
   })
 

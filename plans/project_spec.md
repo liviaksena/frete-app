@@ -18,20 +18,20 @@
 - **Job to be done:** Quando o motorista faz um frete, ele quer registrá-lo rápido, para que no fim da quinzena os pais já tenham tudo somado sem olhar notinha por notinha.
 
 ### Problems it solves
-- A mãe olha cada notinha de papel, copia dia, número CRS e valor num caderno e soma na mão.
+- A mãe olha cada notinha de papel, copia dia, número CSR e valor num caderno e soma na mão.
 - Notinhas físicas se perdem ou se amassam.
 
 ### Key user flows
-1. **Motorista registra frete:** abre o app → toca em "Novo frete" → confirma o dia (já vem preenchido com hoje) → digita o número CRS → digita o valor → toca em "Salvar" → vê confirmação grande ("Salvo!"). Sem internet, o frete fica guardado no celular e aparece marcado como "aguardando envio".
+1. **Motorista registra frete:** abre o app → toca em "Novo frete" → confirma o dia (já vem preenchido com hoje) → digita o número CSR → digita o valor → toca em "Salvar" → vê confirmação grande ("Salvo!"). Sem internet, o frete fica guardado no celular e aparece marcado como "aguardando envio".
 2. **Sincronização:** quando a internet volta, os fretes pendentes são enviados sozinhos, sem o motorista fazer nada.
-3. **Pais consultam:** abrem o app/site → veem a quinzena atual e podem trocar para quinzenas anteriores → veem a lista (dia, CRS, valor) e o **total** da quinzena.
-4. **Histórico:** o administrador abre a tela "Histórico" e vê, do mais recente para o mais antigo, quem criou/alterou/apagou cada frete, quando e o que mudou (ex.: "Motorista alterou o valor do CRS 1195676 de R$ 70,50 para R$ 75,00"). Dá para filtrar por frete.
+3. **Pais consultam:** abrem o app/site → veem a quinzena atual e podem trocar para quinzenas anteriores → veem a lista (dia, CSR, valor) e o **total** da quinzena.
+4. **Histórico:** o administrador abre a tela "Histórico" e vê, do mais recente para o mais antigo, quem criou/alterou/apagou cada frete, quando e o que mudou (ex.: "Motorista alterou o valor do CSR 1195676 de R$ 70,50 para R$ 75,00"). Dá para filtrar por frete.
 5. **Limpar o histórico:** o administrador abre o histórico → marca algumas atividades (ou toca "Marcar todas", ou "Selecionar as com mais de 6 meses / 1 ano") → toca "Apagar selecionadas" → o app mostra "Apagar 12 atividades? Isso não pode ser desfeito." → confirma → elas somem.
 6. **Correção:** o motorista pode corrigir ou apagar um frete que ele mesmo registrou (ver pontos em aberto); os pais também podem editar/apagar.
 
 ### UI/UX
 - **Tela do motorista:** uma tela inicial com um botão enorme "Novo frete" e, abaixo, os últimos fretes registrados (para ele ver que deu certo). Letra grande, alto contraste, poucos botões, nada de menus.
-- **Formulário:** 3 campos, um por vez ou todos visíveis, teclado numérico para CRS e valor. Dia preenchido com hoje.
+- **Formulário:** 3 campos, um por vez ou todos visíveis, teclado numérico para CSR e valor. Dia preenchido com hoje.
 - **Estado de conexão:** indicação simples e sem jargão ("Enviado ✓" / "Guardado no celular, será enviado quando tiver internet").
 - **Tela dos pais:** lista da quinzena com total em destaque no topo; botões "anterior/próxima quinzena"; layout que funciona em celular e em computador. Opção de imprimir é bem-vinda mas não obrigatória.
 - **Idioma:** português do Brasil; valores em R$ (ex.: R$ 1.250,00); datas dd/mm/aaaa.
@@ -40,7 +40,7 @@
 ### Scope and milestones
 
 **MVP (Milestone 1):**
-- App web instalável no celular (PWA) com tela do motorista: registrar frete (dia, CRS, valor).
+- App web instalável no celular (PWA) com tela do motorista: registrar frete (dia, CSR, valor).
 - Funciona offline: registros ficam no celular e sincronizam sozinhos quando a internet volta.
 - Tela dos pais: lista por quinzena (1–15 e 16–fim do mês) com total, navegação entre quinzenas, no celular e no computador.
 - Acesso protegido: só o motorista e os pais conseguem entrar (login simples).
@@ -116,7 +116,7 @@ No dia 16, a mãe abre o app (celular ou computador), vê a quinzena de 1 a 15 c
 ### Verification Criteria and Methods
 | Criterion | How to verify | Passing result |
 |-----------|---------------|----------------|
-| Registrar frete com 3 campos | Teste Playwright: preencher dia, CRS, valor e salvar | Frete aparece na lista do motorista e no banco com os valores exatos |
+| Registrar frete com 3 campos | Teste Playwright: preencher dia, CSR, valor e salvar | Frete aparece na lista do motorista e no banco com os valores exatos |
 | Total correto da quinzena | Teste unitário + e2e com fretes em 1, 15, 16 e 31 | Dia 15 entra na 1ª quinzena, dia 16 na 2ª; soma igual à soma manual, em centavos exatos |
 | Mês com 28/29/30/31 dias | Teste unitário em fev (bissexto e não), abr e dez | 2ª quinzena termina no último dia correto |
 | Offline | Playwright com rede desligada: registrar 3 fretes, religar a rede | Os 3 ficam visíveis como "guardado no celular"; ao voltar a rede aparecem no banco e a marcação muda para "enviado" |
@@ -125,7 +125,7 @@ No dia 16, a mãe abre o app (celular ou computador), vê a quinzena de 1 a 15 c
 | Navegar quinzenas | Tocar "anterior" e "próxima" | Lista e total mudam para a quinzena correta |
 | Corrigir/apagar | Editar valor e apagar um frete | Total recalculado; frete apagado some da lista |
 | Acesso protegido | Abrir o app sem login e com conta de outra pessoa | Sem login não vê dados; só as 3 contas autorizadas acessam |
-| Valor inválido | Salvar com CRS ou valor vazio, valor 0 ou negativo | Mensagem clara em português e nada é salvo |
+| Valor inválido | Salvar com CSR ou valor vazio, valor 0 ou negativo | Mensagem clara em português e nada é salvo |
 | Histórico registra tudo | Criar, editar e apagar um frete como motorista | Aparecem 3 linhas no histórico com autor, hora e valores de antes/depois corretos |
 | Histórico invisível ao motorista | Tentar ler e alterar a tabela de histórico logado como motorista (pela tela e por chamada direta à API) | Nenhum dado devolvido; alteração e exclusão recusadas pelo banco |
 | Só administrador apaga histórico | Tentar apagar linhas do histórico logado como motorista (tela e chamada direta à API) e como administrador | Motorista: recusado pelo banco, nada some; administrador: as linhas selecionadas somem |
@@ -140,7 +140,7 @@ No dia 16, a mãe abre o app (celular ou computador), vê a quinzena de 1 a 15 c
 ### End-to-End Proof
 - **Environment:** Local, depois o site publicado.
 - **How it's driven:** Playwright em navegador com emulação de celular (para o motorista) e desktop (para os pais), alternando a rede entre online/offline.
-- **Starting state and inputs:** Banco de teste vazio; 3 contas; fretes de exemplo, como (dia 1, CRS 1001, R$ 350,00), (dia 15, CRS 1002, R$ 420,50), (dia 16, CRS 1003, R$ 200,00).
+- **Starting state and inputs:** Banco de teste vazio; 3 contas; fretes de exemplo, como (dia 1, CSR 1001, R$ 350,00), (dia 15, CSR 1002, R$ 420,50), (dia 16, CSR 1003, R$ 200,00).
 - **Steps:** Motorista entra → fica offline → registra 3 fretes → volta online → mãe entra no computador → abre a quinzena de 1 a 15 → confere lista e total → muda para a quinzena de 16 a 31.
 - **Expected final result:** 1ª quinzena mostra 2 fretes e total R$ 770,50; 2ª mostra 1 frete e total R$ 200,00.
 - **Evidence to capture:** Saída dos testes, capturas de tela das duas telas, linhas gravadas no banco (uma por frete, sem duplicatas).
@@ -158,7 +158,7 @@ No dia 16, a mãe abre o app (celular ou computador), vê a quinzena de 1 a 15 c
 - **Decidido (2026-12-21):** O motorista edita/apaga só os registros **do próprio dia**; qualquer outra alteração é só do administrador (pais).
 - **Decidido:** O motorista fica sempre logado. O usuário cria a conta dele e deixa o app pronto no aparelho; só se a sessão cair o usuário reentrega o login.
 - **Decidido:** Celular do motorista é provavelmente Android.
-- **Decidido:** O número CRS é numérico e **não se repete** (ex.: 15/12, CRS 1195676, R$ 70,50). O app recusa CRS já registrado. Vários fretes no mesmo dia são normais.
+- **Decidido:** O número CSR é numérico e **não se repete** (ex.: 15/12, CSR 1195676, R$ 70,50). O app recusa CSR já registrado. Vários fretes no mesmo dia são normais.
 - **Decidido:** Repositório público, então nenhuma chave secreta entra no código.
 - **Decidido (2026-12-22):** Haverá histórico de atividades (criar, alterar, apagar) visível só para administradores.
 - **Assumption:** "Opção dos últimos 6 meses ou 1 ano" significa selecionar/apagar as atividades **mais antigas** que 6 meses ou 1 ano (guardando as recentes). Se a ideia era o contrário (apagar só as dos últimos 6 meses), é só trocar.

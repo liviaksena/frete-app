@@ -44,7 +44,7 @@ create table public.fretes (
   atualizado_em     timestamptz not null default now(),
   feito_em_aparelho timestamptz                              -- hora no celular da última ação (criar/editar), mesmo se foi offline
 );
--- O número CRS não se repete (fretes apagados liberam o número).
+-- O número CSR não se repete (fretes apagados liberam o número).
 create unique index fretes_crs_unico on public.fretes (crs) where not apagado;
 create index fretes_data on public.fretes (data);
 alter table public.fretes enable row level security;

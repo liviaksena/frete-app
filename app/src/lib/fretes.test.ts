@@ -7,12 +7,12 @@ const f = (crs: string, valorCentavos: number, extra: Partial<Frete> = {}): Fret
 })
 
 describe('validar', () => {
-  it('aceita o exemplo real: 15/12, CRS 1195676, R$ 70,50', () => {
+  it('aceita o exemplo real: 15/12, CSR 1195676, R$ 70,50', () => {
     expect(validar({ data: '2026-12-15', crs: '1195676', valor: '70,50' }, [])).toEqual({
       data: '2026-12-15', crs: '1195676', valorCentavos: 7050,
     })
   })
-  it('recusa CRS repetido, mas aceita se o outro foi apagado', () => {
+  it('recusa CSR repetido, mas aceita se o outro foi apagado', () => {
     const r = { data: '2026-12-15', crs: '1195676', valor: '70,50' }
     expect(validar(r, [f('1195676', 7050)])).toHaveProperty('erro')
     expect(validar(r, [f('1195676', 7050, { apagado: true })])).not.toHaveProperty('erro')
@@ -21,7 +21,7 @@ describe('validar', () => {
     const existente = f('1195676', 7050)
     expect(validar({ data: '2026-12-15', crs: '1195676', valor: '80' }, [existente], existente.id)).not.toHaveProperty('erro')
   })
-  it('recusa CRS vazio, com letras, e valor vazio ou zero', () => {
+  it('recusa CSR vazio, com letras, e valor vazio ou zero', () => {
     expect(validar({ data: '2026-12-15', crs: '', valor: '10' }, [])).toHaveProperty('erro')
     expect(validar({ data: '2026-12-15', crs: '12ab', valor: '10' }, [])).toHaveProperty('erro')
     expect(validar({ data: '2026-12-15', crs: '1', valor: '' }, [])).toHaveProperty('erro')
