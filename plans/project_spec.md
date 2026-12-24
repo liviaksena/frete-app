@@ -45,6 +45,8 @@
 - Tela dos pais: lista por quinzena (1–15 e 16–fim do mês) com total, navegação entre quinzenas, no celular e no computador.
 - Acesso protegido: só o motorista e os pais conseguem entrar (login simples).
 - Corrigir/apagar um registro.
+- **Motoristas (só administradores):** tela "Motoristas" para adicionar um motorista (nome e senha), ver a lista (com quantos fretes cada um fez na quinzena), trocar a senha e desativar o acesso. Motorista desativado não entra nem grava, mas os fretes dele continuam no histórico. Cada frete mostra para os administradores qual motorista o registrou.
+- **Login:** o motorista entra com **nome e senha uma única vez** e o app fica sempre logado; **sem** botão "Esqueci a senha" para ele (quem troca a senha é um administrador). Os administradores entram com e-mail e senha e **têm** a opção "Esqueci a senha" (link por e-mail).
 - **Histórico de atividades (só administradores veem):** cada criação, alteração e exclusão de frete é registrada com quem fez, quando e o que mudou (valores de antes e depois). O motorista não vê o histórico, não pode alterá-lo nem apagá-lo.
 - **Limpeza do histórico (só administradores):** na tela do histórico o administrador pode (a) marcar atividades uma a uma, (b) botão "Marcar todas", (c) botão "Apagar selecionadas", e (d) atalhos "Selecionar as com mais de 6 meses" e "Selecionar as com mais de 1 ano", que só marcam as atividades antigas para ele conferir e apagar. Toda exclusão pede confirmação mostrando quantas atividades serão apagadas.
 
@@ -55,7 +57,7 @@
 
 **Out of scope:**
 - Emissão de nota fiscal, contabilidade, controle de combustível/manutenção.
-- Vários caminhões ou vários motoristas.
+- Vários caminhões (o app tem **um caminhão e um ou mais motoristas**).
 
 **V2 (Milestone 2):**
 - Itens "Deferred" acima, conforme a família sentir falta.
@@ -83,7 +85,7 @@
 - **Frontend:** duas visões no mesmo app, escolhidas pelo perfil de quem entrou (motorista vê "Novo frete"; pais veem quinzenas e totais).
 - **Backend:** Supabase com regras de acesso por usuário (row-level security).
 - **Database:** tabela de fretes e tabela de histórico. O histórico é gravado **pelo próprio banco** (gatilho/trigger), não pelo app, para que o motorista não consiga pular o registro nem adulterá-lo.
-- **Auth:** 3 contas (motorista, mãe, pai). Para o motorista, entrada o mais fácil possível (ficar logado "para sempre" no aparelho; PIN curto ou link mágico no primeiro acesso) **(research needed)**.
+- **Auth:** Supabase Auth. Administradores: e-mail e senha, com "Esqueci a senha" por e-mail. Motoristas: nome de usuário e senha; internamente o app transforma o nome numa identificação interna (ex.: `joao@motorista.meusfretes.app`, e-mail que não precisa existir). Criar motorista, trocar senha e desativar passam por uma **Edge Function** do Supabase, que usa a chave secreta `service_role` guardada nos *secrets* do Supabase (nunca no código nem no app) e só aceita quem é administrador. Para o motorista, entrada o mais fácil possível (ficar logado "para sempre" no aparelho; PIN curto ou link mágico no primeiro acesso) **(research needed)**.
 - **File storage:** não necessário no MVP.
 - **Limpeza do histórico:** a exclusão passa por regra no banco que só aceita administradores (nunca o motorista). Cada limpeza deixa uma linha-resumo no próprio histórico ("Mãe apagou 12 atividades em 22/12/2026"), sem o conteúdo apagado, para saber que houve limpeza.
 
@@ -135,6 +137,11 @@ No dia 16, a mãe abre o app (celular ou computador), vê a quinzena de 1 a 15 c
 | Registro da limpeza | Apagar atividades como administrador | Fica uma linha-resumo com quem apagou, quando e quantas, sem o conteúdo |
 | Histórico de registro offline | Registrar frete sem internet e sincronizar depois | Linha do histórico existe, com a hora do aparelho e a hora do servidor |
 | Histórico visível ao administrador | Abrir a tela de histórico como mãe/pai | Lista completa em ordem do mais recente, com filtro por frete |
+| Adicionar motorista | Como administrador, adicionar "João" com senha; entrar no app com nome e senha | João entra, registra um frete, e o administrador vê o frete com o nome dele |
+| Motorista não administra | Chamar a função de criar/trocar senha/desativar logado como motorista | Recusado, nada muda |
+| Desativar motorista | Desativar João e tentar entrar e gravar com a sessão que ele já tinha | Acesso e gravação recusados; fretes antigos continuam visíveis e no histórico |
+| Trocar senha | Administrador troca a senha de João | Senha antiga deixa de funcionar e a nova funciona |
+| Esqueci a senha (admin) | Pedir recuperação com o e-mail de um administrador | E-mail de recuperação chega e permite definir nova senha |
 | Facilidade para o motorista | Teste com o motorista real: registrar um frete sem ajuda | Conclui em menos de 1 minuto, sem ajuda (**verificação humana**) |
 
 ### End-to-End Proof
@@ -168,9 +175,11 @@ No dia 16, a mãe abre o app (celular ou computador), vê a quinzena de 1 a 15 c
 - **Decidido:** A tela dos administradores é uma lista simples, em ordem de dia, com o total da quinzena grande no topo.
 - **Decidido:** Os administradores também registram fretes, em qualquer data; o histórico mostra que foi feito por eles.
 - **Decidido:** Edição feita offline pelo motorista vale pela hora do celular: se foi feita no dia do frete, é aceita mesmo enviada depois (janela de 3 dias, e o histórico mostra a hora do celular e a do servidor).
+- **Decidido (2026-12-23):** Pode haver vários motoristas. Administradores adicionam motoristas (nome e senha, digitados uma vez no celular dele), veem a lista, trocam senha, desativam e veem quem fez cada frete. Motorista não tem "Esqueci a senha"; administradores têm.
+- **Assumption:** O número CSR é único entre todos os motoristas.
 - **Open question:** Por quanto tempo guardar o histórico por padrão? (Recomendo: para sempre, até o administrador limpar; é pouco dado.) — usuário.
 - **Open question:** Os dados ficam no Supabase (nuvem gratuita). Tudo bem para a família? — usuário.
 
 ## What Agents Should Ask You
-- **Check with me first:** criar contas/projetos em serviços externos (Supabase, hospedagem), qualquer coisa que envie dados para fora, tornar o repositório público, e mudar o formato dos dados depois que houver fretes reais registrados.
+- **Check with me first:** **antes de qualquer commit/push** (sugerir o que vale commitar),  criar contas/projetos em serviços externos (Supabase, hospedagem), qualquer coisa que envie dados para fora, tornar o repositório público, e mudar o formato dos dados depois que houver fretes reais registrados.
 - **Git:** criar o repositório no GitHub, e fazer commits pequenos e push a cada etapa concluída, como o usuário pediu.

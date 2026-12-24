@@ -7,8 +7,10 @@
 -- 1) PERFIS: diz quem é "admin" (pais) e quem é "motorista" ------------
 create table public.perfis (
   id    uuid primary key references auth.users (id) on delete cascade,
-  nome  text not null default '',
-  papel text not null default 'motorista' check (papel in ('admin', 'motorista'))
+  nome  text not null default '',                       -- nome que aparece nas telas (ex.: "João")
+  usuario text unique,                                    -- nome de login do motorista (sem espaços/acentos)
+  papel text not null default 'motorista' check (papel in ('admin', 'motorista')),
+  ativo boolean not null default true                     -- false = acesso bloqueado, fretes continuam guardados
 );
 alter table public.perfis enable row level security;
 
@@ -16,7 +18,10 @@ alter table public.perfis enable row level security;
 create function public.criar_perfil() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
-  insert into public.perfis (id, nome) values (new.id, coalesce(new.email, ''));
+  insert into public.perfis (id, nome, usuario)
+  values (new.id,
+          coalesce(new.raw_user_meta_data ->> 'nome', new.email, ''),
+          new.raw_user_meta_data ->> 'usuario');
   return new;
 end $$;
 
@@ -28,9 +33,16 @@ language sql stable security definer set search_path = public as $$
   select exists (select 1 from public.perfis where id = auth.uid() and papel = 'admin')
 $$;
 
+-- Motorista ativo? (motorista desativado não grava nada)
+create function public.esta_ativo() returns boolean
+language sql stable security definer set search_path = public as $$
+  select coalesce((select ativo from public.perfis where id = auth.uid()), false)
+$$;
+
 create policy "ver o próprio perfil ou, sendo admin, todos" on public.perfis
   for select to authenticated using (id = auth.uid() or public.eh_admin());
--- (ninguém altera perfis pelo app; só pelo painel do Supabase)
+-- Ninguém altera perfis direto pelo app. Criar motorista, trocar senha e desativar passam por uma
+-- função segura no servidor (Edge Function), que só aceita administradores.
 
 -- 2) FRETES -------------------------------------------------------------
 create table public.fretes (
@@ -58,10 +70,10 @@ create policy "admin vê tudo"   on public.fretes for select to authenticated us
 create policy "admin altera"    on public.fretes for update to authenticated using (public.eh_admin()) with check (public.eh_admin());
 -- Motorista: vê os próprios, cria, e altera os próprios fretes (a regra "só do dia" está no gatilho abaixo).
 create policy "motorista vê os seus"  on public.fretes for select to authenticated using (criado_por = auth.uid());
-create policy "criar frete"           on public.fretes for insert to authenticated with check (criado_por = auth.uid());
+create policy "criar frete"           on public.fretes for insert to authenticated with check (criado_por = auth.uid() and public.esta_ativo());
 create policy "motorista altera"      on public.fretes for update to authenticated
-  using (criado_por = auth.uid())
-  with check (criado_por = auth.uid());
+  using (criado_por = auth.uid() and public.esta_ativo())
+  with check (criado_por = auth.uid() and public.esta_ativo());
 -- Não existe política de DELETE: ninguém apaga a linha de verdade.
 
 -- Mantém "atualizado_em" certo, impede trocar quem criou e aplica a regra do motorista:
